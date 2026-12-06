@@ -20,6 +20,19 @@ if [[ -d /var/opt ]] && [[ -n "$(ls -A /var/opt)" ]]; then
     cat /usr/lib/tmpfiles.d/valhalla-opt.conf
 fi
 
+# SELinux: label /usr/lib/opt exactly like /opt. Without this everything there
+# is lib_t ("library"), and systemd services may not start from lib_t files
+# (TCC's tccd failed with "denied { entrypoint }").
+dnf5 -y install --setopt=install_weak_deps=False policycoreutils-python-utils
+semanage fcontext -a -e /opt /usr/lib/opt
+TCCD=/usr/lib/opt/tuxedo-control-center/resources/dist/tuxedo-control-center/data/service/tccd
+LABEL=$(matchpathcon -n "${TCCD}")
+echo "tccd will be labelled: ${LABEL}"
+if [[ "${LABEL}" == *":lib_t:"* ]]; then
+    echo "::error::tccd would still be labelled lib_t – TCC service would not start"
+    exit 1
+fi
+
 # --- Login screen -----------------------------------------------------------
 # Fedora enables the display manager at install time (presets), not in the
 # image. Systems that arrive via `bootc switch` (e.g. from Bluefin with GDM)
