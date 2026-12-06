@@ -12,18 +12,30 @@ set -euxo pipefail
 KVER=$(rpm -q kernel-core --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' | tail -n1)
 echo "Image kernel: ${KVER}"
 
-# Matching headers. Usually in the Fedora repos; if the image kernel is newer
-# than what the mirrors have, fetch it from Koji.
-if ! dnf5 -y install "kernel-devel-${KVER}"; then
+# Never let anything in this step touch the image's kernel: dkms "recommends"
+# kernel-devel-matched, which pulls in (and upgrades to) the newest kernel from
+# the repos – the kernel install then fails inside the container build.
+NOKERNEL=(--setopt=install_weak_deps=False
+          --exclude=kernel --exclude=kernel-core --exclude='kernel-modules*'
+          --exclude=kernel-devel-matched)
+
+# Matching headers. In the repos while that kernel is current; once Fedora has
+# released a newer one, fetch the exact version from Koji.
+if ! dnf5 -y install "${NOKERNEL[@]}" "kernel-devel-${KVER}"; then
     KV=${KVER%%-*}; KR=${KVER#*-}; KR=${KR%.x86_64}
-    dnf5 -y install "https://kojipkgs.fedoraproject.org/packages/kernel/${KV}/${KR}/x86_64/kernel-devel-${KVER}.rpm"
+    dnf5 -y install "${NOKERNEL[@]}" \
+        "https://kojipkgs.fedoraproject.org/packages/kernel/${KV}/${KR}/x86_64/kernel-devel-${KVER}.rpm"
 fi
 
-dnf5 -y install dkms
+dnf5 -y install "${NOKERNEL[@]}" dkms
+
+# The image kernel must still be the one we build for
+test "$(rpm -q kernel-core --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' | tail -n1)" = "${KVER}"
+test -d "/usr/lib/modules/${KVER}/build"
 
 # Install the driver source WITHOUT its scriptlets – they would try to build
 # for the build machine's running kernel (uname -r), which is wrong here.
-dnf5 -y install --setopt=tsflags=noscripts tuxedo-drivers
+dnf5 -y install "${NOKERNEL[@]}" --setopt=tsflags=noscripts tuxedo-drivers
 
 DRV_VER=$(rpm -q tuxedo-drivers --qf '%{VERSION}')
 SRC_DIR=$(ls -d /usr/src/tuxedo-drivers-* | head -n1)
@@ -46,7 +58,7 @@ find "/usr/lib/modules/${KVER}" -name 'tuxedo*' -o -name 'uniwill*' -o -name 'cl
 rm -rf /var/lib/dkms
 
 # TUXEDO Control Center (installs into /opt – handled in 60-system.sh)
-dnf5 -y install tuxedo-control-center
+dnf5 -y install "${NOKERNEL[@]}" tuxedo-control-center
 
 # The headers were only needed for the module build. Remove ONLY this package:
 # a normal "dnf remove" would also remove dkms and tuxedo-drivers, whose
