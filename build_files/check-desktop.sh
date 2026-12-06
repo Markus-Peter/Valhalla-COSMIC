@@ -14,7 +14,7 @@ CORE=(
 
 missing=()
 for p in "${CORE[@]}"; do
-    rpm -q "${p}" >/dev/null 2>&1 || missing+=("${p}")
+    rpm -q --whatprovides "${p}" >/dev/null 2>&1 || missing+=("${p}")
 done
 
 if ((${#missing[@]})); then
