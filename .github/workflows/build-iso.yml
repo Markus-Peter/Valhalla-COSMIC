@@ -1,0 +1,51 @@
+name: Build Live ISO
+
+on:
+  workflow_dispatch:          # "Run workflow" button in the Actions tab
+  schedule:
+    - cron: "41 4 2 * *"      # monthly, on the 2nd at 04:41 UTC
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: true
+          large-packages: true
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build ISO
+        id: build
+        uses: ublue-os/titanoboa@main
+        with:
+          image-ref: ghcr.io/markus-peter/valhalla-cosmic:latest
+          hook-post-rootfs: ${{ github.workspace }}/iso_files/configure_iso.sh
+          builder-distro: fedora
+
+      - name: Rename and checksum
+        run: |
+          NAME="valhalla-cosmic-$(date -u +%Y%m%d).iso"
+          mkdir -p output
+          sudo mv "${{ steps.build.outputs.iso-dest }}" "output/${NAME}"
+          sudo chown "$(id -u):$(id -g)" "output/${NAME}"
+          (cd output && sha256sum "${NAME}" | tee "${NAME}-CHECKSUM")
+          ls -lh output
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: valhalla-cosmic-iso
+          path: output/
+          compression-level: 0     # ISO is already compressed
+          retention-days: 35       # keeps the latest monthly ISO available
+          if-no-files-found: error

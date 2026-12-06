@@ -26,6 +26,17 @@ The full decided package list lives in the Claude project doc `valhallalinux-pac
 | `system_files/` | Files copied 1:1 into the image (`/etc`, `/usr`) |
 | `.github/workflows/build.yml` | Builds, pushes to `ghcr.io`, signs; daily rebuild |
 
+## Live ISO (try from USB, then install)
+
+**Download:** [Actions → Build Live ISO](../../actions/workflows/build-iso.yml) → newest green run → **Artifacts** → `valhalla-cosmic-iso` (zip with the `.iso` and a checksum). You must be logged in to GitHub to download artifacts.
+
+- Built monthly (2nd of the month) and on demand via **Run workflow** on that page. Each ISO is kept for 35 days.
+- Write it to a USB stick (e.g. Fedora Media Writer, or `sudo dd if=valhalla-cosmic-*.iso of=/dev/sdX bs=4M status=progress oflag=sync`).
+- Boot the stick → full Valhalla COSMIC desktop running from USB, nothing on the disk changes.
+- **Install to disk** (Anaconda) installs `ghcr.io/markus-peter/valhalla-cosmic:latest` – needs internet during install. Afterwards turn on signature checks:
+  `sudo bootc switch --enforce-container-sigpolicy ghcr.io/markus-peter/valhalla-cosmic:latest`
+- Secure Boot must be off (the TUXEDO modules aren't signed with a trusted key).
+
 ## One-time setup: image signing
 
 ```bash
