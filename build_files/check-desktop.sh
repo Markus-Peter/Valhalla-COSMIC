@@ -5,7 +5,7 @@ set -euo pipefail
 
 CORE=(
     cosmic-session cosmic-comp cosmic-greeter cosmic-settings cosmic-panel
-    cosmic-launcher cosmic-files cosmic-term cosmic-store
+    cosmic-launcher cosmic-files cosmic-term cosmic-store cosmic-bg
     xdg-desktop-portal-cosmic greetd
     firefox
     mesa-dri-drivers mesa-vulkan-drivers

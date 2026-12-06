@@ -20,6 +20,7 @@ PACKAGES=(
     # --- Hardware -----------------------------------------------------------
     amd-gpu-firmware amd-ucode-firmware linux-firmware
     ddcutil i2c-tools
+    xrandr  # TCC uses it for display settings in profiles
     solaar
     # guest tools, so the image itself can be tested inside a VM
     open-vm-tools qemu-guest-agent spice-vdagent spice-webdavd
