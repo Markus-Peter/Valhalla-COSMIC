@@ -24,10 +24,19 @@ fi
 # Fedora enables the display manager at install time (presets), not in the
 # image. Systems that arrive via `bootc switch` (e.g. from Bluefin with GDM)
 # would otherwise boot to a text console. Make it part of the image.
-test -f /usr/lib/systemd/system/cosmic-greeter.service
-systemctl enable --force cosmic-greeter.service
+bash "${CTX}/build_files/check-desktop.sh"
+if [[ ! -e /etc/systemd/system/display-manager.service ]]; then
+    for unit in cosmic-greeter.service greetd.service; do
+        if [[ -f "/usr/lib/systemd/system/${unit}" ]]; then
+            systemctl enable --force "${unit}"
+            break
+        fi
+    done
+fi
 systemctl set-default graphical.target
+# Must exist, or the laptop boots to a text console
 ls -l /etc/systemd/system/display-manager.service
+test -e /etc/systemd/system/display-manager.service
 
 # --- Services ---------------------------------------------------------------
 systemctl enable tccd.service tccd-sleep.service

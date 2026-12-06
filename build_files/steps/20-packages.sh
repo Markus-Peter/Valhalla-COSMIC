@@ -85,9 +85,7 @@ for p in nautilus code docker-ce virt-manager tailscale nodejs; do
     rpm -q --whatprovides "${p}" >/dev/null
 done
 
-# Power management: TCC handles power profiles; tuned/ppd fight over the same knobs.
-for p in tuned-ppd tuned power-profiles-daemon; do
-    if rpm -q "${p}" >/dev/null 2>&1; then
-        dnf5 -y remove "${p}"
-    fi
-done
+# Power management: tuned-ppd stays – cosmic-settings depends on it (removing it
+# removes COSMIC's settings app). TCC takes over power profiles while tccd runs.
+
+bash "${CTX}/build_files/check-desktop.sh"
