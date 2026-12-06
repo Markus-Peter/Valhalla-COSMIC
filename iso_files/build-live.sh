@@ -13,7 +13,7 @@ NOKERNEL=(--setopt=install_weak_deps=False
 
 mkdir -p /var/opt /var/tmp
 dnf5 -y install "${NOKERNEL[@]}" \
-    dracut-live livesys-scripts grub2-efi-x64-cdboot xorriso isomd5sum \
+    dracut-live livesys-scripts grub2-efi-x64-cdboot xorriso isomd5sum cpio \
     anaconda-live libblockdev-btrfs
 
 # --- Live session -----------------------------------------------------------
@@ -33,21 +33,21 @@ dracut --force --no-hostonly --reproducible --zstd \
 ls -lh "/usr/lib/modules/${KVER}/initramfs.img"
 
 # --- UEFI bootloader files where Titanoboa expects them ----------------------
-# bootc images keep /boot empty; shim + GRUB ship in /usr/lib/bootupd/updates/EFI
-# and are only copied to the ESP at install time. Titanoboa copies /boot/efi/EFI.
-mkdir -p /boot/efi/EFI
-if [[ -d /usr/lib/bootupd/updates/EFI ]]; then
-    cp -a /usr/lib/bootupd/updates/EFI/. /boot/efi/EFI/
-fi
-# GRUB's CD-boot image (from grub2-efi-x64-cdboot), wherever the package put it
-GCD=$(rpm -ql grub2-efi-x64-cdboot | grep -m1 -E '/gcdx64\.efi$' || true)
-if [[ -n "${GCD}" && -f "${GCD}" && ! -f /boot/efi/EFI/fedora/gcdx64.efi ]]; then
-    mkdir -p /boot/efi/EFI/fedora
-    cp -a "${GCD}" /boot/efi/EFI/fedora/
-fi
+# Packages installed in a bootc image never write their /boot files (bootc keeps
+# /boot empty), and where Fedora stores the EFI binaries instead changes between
+# releases. So unpack shim + GRUB straight from their RPMs into /boot/efi/EFI.
+EFIPKGS=(shim-x64 grub2-efi-x64 grub2-efi-x64-cdboot)
+mkdir -p /tmp/efi-rpms /boot/efi/EFI
+dnf5 -y download --destdir=/tmp/efi-rpms "${EFIPKGS[@]}"
+for rpmfile in /tmp/efi-rpms/*.rpm; do
+    echo "Unpacking EFI files from ${rpmfile##*/}"
+    (cd / && rpm2cpio "${rpmfile}" | cpio -idmu --quiet './boot/efi/*')
+done
+rm -rf /tmp/efi-rpms
 echo "EFI files for the ISO:"
 find /boot/efi/EFI -type f | sort
 test -f /boot/efi/EFI/BOOT/BOOTX64.EFI
+test -f /boot/efi/EFI/fedora/gcdx64.efi
 
 # --- Boot menu for Titanoboa -------------------------------------------------
 mkdir -p /usr/lib/bootc-image-builder
