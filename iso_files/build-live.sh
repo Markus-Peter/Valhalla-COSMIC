@@ -33,17 +33,43 @@ dracut --force --no-hostonly --reproducible --zstd \
 ls -lh "/usr/lib/modules/${KVER}/initramfs.img"
 
 # --- UEFI bootloader files where Titanoboa expects them ----------------------
-# Packages installed in a bootc image never write their /boot files (bootc keeps
-# /boot empty), and where Fedora stores the EFI binaries instead changes between
-# releases. So unpack shim + GRUB straight from their RPMs into /boot/efi/EFI.
+# Packages installed in a bootc image never write /boot, and recent Fedora
+# releases keep the EFI binaries somewhere under /usr (path varies). So unpack
+# shim + GRUB completely, find the binaries by name, and lay out a standard
+# UEFI boot tree in /boot/efi/EFI (which Titanoboa copies into the ISO).
 EFIPKGS=(shim-x64 grub2-efi-x64 grub2-efi-x64-cdboot)
-mkdir -p /tmp/efi-rpms /boot/efi/EFI
-dnf5 -y download --destdir=/tmp/efi-rpms "${EFIPKGS[@]}"
-for rpmfile in /tmp/efi-rpms/*.rpm; do
-    echo "Unpacking EFI files from ${rpmfile##*/}"
-    (cd / && rpm2cpio "${rpmfile}" | cpio -idmu --quiet './boot/efi/*')
+WORK=/tmp/efi-unpack
+mkdir -p "${WORK}/rpms" "${WORK}/root"
+dnf5 -y download --destdir="${WORK}/rpms" "${EFIPKGS[@]}"
+for rpmfile in "${WORK}"/rpms/*.rpm; do
+    echo "== ${rpmfile##*/}"
+    rpm -qlp "${rpmfile}" | grep -iE '\.efi$' || echo "(no .efi files listed)"
+    (cd "${WORK}/root" && rpm2cpio "${rpmfile}" | cpio -idmu --quiet)
 done
-rm -rf /tmp/efi-rpms
+
+find_efi() {   # $1 = file name (case-insensitive); prints first match
+    find "${WORK}/root" -type f -iname "$1" | sort | head -n1
+}
+SHIM=$(find_efi shimx64.efi)
+GRUB=$(find_efi grubx64.efi)
+MM=$(find_efi mmx64.efi)
+GCD=$(find_efi gcdx64.efi)
+echo "shim: ${SHIM:-MISSING}"; echo "grub: ${GRUB:-MISSING}"
+echo "mm:   ${MM:-MISSING}";   echo "gcd:  ${GCD:-MISSING}"
+test -n "${SHIM}" && test -n "${GRUB}" && test -n "${GCD}"
+
+rm -rf /boot/efi/EFI
+install -Dm644 "${SHIM}" /boot/efi/EFI/BOOT/BOOTX64.EFI
+install -Dm644 "${GRUB}" /boot/efi/EFI/BOOT/grubx64.efi
+install -Dm644 "${SHIM}" /boot/efi/EFI/fedora/shimx64.efi
+install -Dm644 "${GRUB}" /boot/efi/EFI/fedora/grubx64.efi
+install -Dm644 "${GCD}"  /boot/efi/EFI/fedora/gcdx64.efi
+if [[ -n "${MM}" ]]; then
+    install -Dm644 "${MM}" /boot/efi/EFI/BOOT/mmx64.efi
+    install -Dm644 "${MM}" /boot/efi/EFI/fedora/mmx64.efi
+fi
+rm -rf "${WORK}"
+
 echo "EFI files for the ISO:"
 find /boot/efi/EFI -type f | sort
 test -f /boot/efi/EFI/BOOT/BOOTX64.EFI
