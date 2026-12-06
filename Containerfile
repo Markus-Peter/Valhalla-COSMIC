@@ -8,6 +8,11 @@ COPY . /
 FROM quay.io/fedora-ostree-desktops/cosmic-atomic:${FEDORA_VERSION}
 
 ARG FEDORA_VERSION
+LABEL org.opencontainers.image.title="valhalla-cosmic" \
+      org.opencontainers.image.description="Fedora COSMIC Atomic with TUXEDO drivers + TCC, dev and agentic tooling" \
+      org.opencontainers.image.source="https://github.com/Markus-Peter/Valhalla-COSMIC" \
+      containers.bootc="1"
+
 ARG IMAGE_NAME=valhalla-cosmic
 ARG IMAGE_VENDOR=markus-peter
 

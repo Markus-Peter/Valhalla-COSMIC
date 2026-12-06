@@ -56,6 +56,10 @@ for m in tuxedo_keyboard tuxedo_io; do
 done
 find "/usr/lib/modules/${KVER}" -name 'tuxedo*' -o -name 'uniwill*' -o -name 'clevo*' | sort
 
+# Own layer for the modules we compiled (no package owns them)
+TUX_MODS=$(find "/usr/lib/modules/${KVER}/extra" -type f \( -name 'tuxedo*' -o -name 'uniwill*' -o -name 'clevo*' \))
+bash "${CTX}/build_files/component.sh" tuxedo-drivers ${TUX_MODS}
+
 # DKMS bookkeeping lives in /var and is useless on the installed system
 rm -rf /var/lib/dkms
 

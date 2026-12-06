@@ -45,44 +45,54 @@ jobs:
           DATE=$(date -u +%Y%m%d)
           echo "tags=latest ${FEDORA_VERSION} ${FEDORA_VERSION}.${DATE}" >> "$GITHUB_OUTPUT"
 
+      # Build with root Podman so the rechunk step below can read the image
       - name: Build image
-        id: build
-        uses: redhat-actions/buildah-build@v2
-        with:
-          containerfiles: ./Containerfile
-          image: ${{ env.IMAGE_NAME }}
-          tags: ${{ steps.tags.outputs.tags }}
-          build-args: |
-            FEDORA_VERSION=${{ env.FEDORA_VERSION }}
-            IMAGE_NAME=${{ env.IMAGE_NAME }}
-            IMAGE_VENDOR=${{ github.repository_owner }}
-          extra-args: |
-            --secret=id=GITHUB_TOKEN,env=GITHUB_TOKEN
-          oci: false
-          labels: |
-            org.opencontainers.image.title=${{ env.IMAGE_NAME }}
-            org.opencontainers.image.description=Fedora COSMIC Atomic with TUXEDO drivers + TCC, dev and agentic tooling
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            containers.bootc=1
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          umask 077; printf '%s' "${GH_TOKEN}" > "${RUNNER_TEMP}/gh_token"
+          sudo podman build --pull=newer \
+            --secret "id=GITHUB_TOKEN,src=${RUNNER_TEMP}/gh_token" \
+            --build-arg FEDORA_VERSION=${FEDORA_VERSION} \
+            --build-arg IMAGE_NAME=${IMAGE_NAME} \
+            --build-arg IMAGE_VENDOR=${{ github.repository_owner }} \
+            -f Containerfile -t localhost/${IMAGE_NAME}:raw .
+          rm -f "${RUNNER_TEMP}/gh_token"
 
-      - name: Login to GHCR
-        if: github.event_name != 'pull_request'
-        uses: redhat-actions/podman-login@v1
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+      # Split the one big build layer into many layers grouped by package, so
+      # updates only download what changed. Files without a package go by their
+      # user.component xattr (TUXEDO drivers, TCC, Nerd Fonts get their own layer).
+      - name: Rechunk
+        run: |
+          RECHUNK=(compose build-chunked-oci --bootc --format-version=2
+                   --from=localhost/${IMAGE_NAME}:raw
+                   --output=containers-storage:localhost/${IMAGE_NAME}:chunked)
+          run_rpmostree() {
+            sudo podman run --rm --privileged \
+              -v /var/lib/containers:/var/lib/containers \
+              --entrypoint /usr/bin/rpm-ostree \
+              localhost/${IMAGE_NAME}:raw "$@"
+          }
+          run_rpmostree "${RECHUNK[@]}" || run_rpmostree experimental "${RECHUNK[@]}"
+          echo "Layers before: $(sudo podman image inspect localhost/${IMAGE_NAME}:raw --format '{{len .RootFS.Layers}}')"
+          echo "Layers after:  $(sudo podman image inspect localhost/${IMAGE_NAME}:chunked --format '{{len .RootFS.Layers}}')"
+          sudo podman image inspect localhost/${IMAGE_NAME}:chunked --format '{{index .Labels "containers.bootc"}}' | grep -qx 1
+          sudo podman rmi localhost/${IMAGE_NAME}:raw
 
       - name: Push image
         if: github.event_name != 'pull_request'
-        id: push
-        uses: redhat-actions/push-to-registry@v2
-        with:
-          image: ${{ steps.build.outputs.image }}
-          tags: ${{ steps.build.outputs.tags }}
-          registry: ${{ env.IMAGE_REGISTRY }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          echo "${GH_TOKEN}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          : > "${RUNNER_TEMP}/digests"
+          for tag in ${TAGS}; do
+            sudo podman push --digestfile "${RUNNER_TEMP}/digest" \
+              localhost/${IMAGE_NAME}:chunked "${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag}"
+            sudo cat "${RUNNER_TEMP}/digest" >> "${RUNNER_TEMP}/digests"; echo >> "${RUNNER_TEMP}/digests"
+          done
+          sort -u "${RUNNER_TEMP}/digests" | sed '/^$/d' | tee "${RUNNER_TEMP}/digests.unique"
 
       - name: Install cosign
         if: github.event_name != 'pull_request'
@@ -93,11 +103,12 @@ jobs:
         env:
           COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
           COSIGN_PASSWORD: ""
-          DIGEST: ${{ steps.push.outputs.digest }}
         run: |
           if [ -z "${COSIGN_PRIVATE_KEY}" ]; then
             echo "::warning::SIGNING_SECRET not set – image pushed unsigned"
             exit 0
           fi
           echo "${{ secrets.GITHUB_TOKEN }}" | cosign login ghcr.io -u "${{ github.actor }}" --password-stdin
-          cosign sign -y --key env://COSIGN_PRIVATE_KEY "${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST}"
+          while read -r digest; do
+            cosign sign -y --key env://COSIGN_PRIVATE_KEY "${IMAGE_REGISTRY}/${IMAGE_NAME}@${digest}"
+          done < "${RUNNER_TEMP}/digests.unique"

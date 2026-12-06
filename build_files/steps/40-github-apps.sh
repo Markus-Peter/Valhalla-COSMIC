@@ -35,5 +35,6 @@ for font in JetBrainsMono CascadiaCode; do
     curl -fsSL "${URL}" | tar -xJ -C "/usr/share/fonts/nerd-fonts/${font}"
 done
 fc-cache -f /usr/share/fonts/nerd-fonts
+bash "${CTX}/build_files/component.sh" nerd-fonts /usr/share/fonts/nerd-fonts
 
 rpm -qa | grep -iE '^(handy|claude-desktop)'

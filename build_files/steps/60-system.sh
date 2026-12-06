@@ -51,6 +51,14 @@ systemctl set-default graphical.target
 ls -l /etc/systemd/system/display-manager.service
 test -e /etc/systemd/system/display-manager.service
 
+# --- Layer grouping for rechunking -----------------------------------------
+# TCC lives in /usr/lib/opt after the move, so rpm-ostree can't match it to its
+# package any more; give it a layer of its own (changes only with TCC updates).
+if [[ -d /usr/lib/opt/tuxedo-control-center ]]; then
+    bash "${CTX}/build_files/component.sh" tuxedo-control-center /usr/lib/opt/tuxedo-control-center
+fi
+getfattr -n user.component /usr/lib/opt/tuxedo-control-center 2>/dev/null || true
+
 # --- Services ---------------------------------------------------------------
 systemctl enable tccd.service tccd-sleep.service
 systemctl enable docker.socket

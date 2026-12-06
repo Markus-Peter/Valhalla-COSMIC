@@ -43,6 +43,7 @@ PACKAGES=(
     ShellCheck
     direnv
     strace gdb
+    attr  # setfattr: layer grouping for rechunking
     sqlite
 
     # --- Rust / COSMIC applet development libraries -------------------------
