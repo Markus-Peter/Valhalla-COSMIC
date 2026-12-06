@@ -1,0 +1,93 @@
+#!/usr/bin/bash
+# Everything from the package list (claude/valhallalinux-package-list.md).
+# One package per line so diffs stay readable.
+set -euxo pipefail
+
+PACKAGES=(
+    # --- Desktop & files ----------------------------------------------------
+    nautilus
+    nautilus-python
+    gvfs gvfs-smb gvfs-mtp gvfs-afc gvfs-gphoto2 gvfs-nfs gvfs-fuse
+    papers-nautilus papers-thumbnailer
+    ffmpegthumbnailer
+    gnome-epub-thumbnailer
+    gnome-disk-utility
+
+    # --- Apps ---------------------------------------------------------------
+    code
+    nautilus-dropbox
+
+    # --- Hardware -----------------------------------------------------------
+    amd-gpu-firmware amd-ucode-firmware linux-firmware
+    ddcutil i2c-tools
+    solaar
+    # guest tools, so the image itself can be tested inside a VM
+    open-vm-tools qemu-guest-agent spice-vdagent spice-webdavd
+
+    # --- AI / agentic -------------------------------------------------------
+    nodejs nodejs-npm
+    uv python3-pip
+    ydotool wtype wl-clipboard
+    llama-cpp onnxruntime vulkan-tools nvtop
+    git git-lfs jq fzf fd-find glow gum just tmux fastfetch
+    gh
+
+    # --- Coding tools -------------------------------------------------------
+    ripgrep
+    gcc gcc-c++ make cmake
+    btop
+    jetbrains-mono-fonts-all cascadia-code-fonts
+    git-credential-libsecret
+    ShellCheck
+    direnv
+    strace gdb
+    sqlite
+
+    # --- Rust / COSMIC applet development libraries -------------------------
+    pkgconf-pkg-config
+    libxkbcommon-devel wayland-devel libinput-devel systemd-devel
+    fontconfig-devel freetype-devel expat-devel openssl-devel mesa-libgbm-devel
+
+    # --- Containers & VMs ---------------------------------------------------
+    virt-manager libvirt qemu-kvm edk2-ovmf swtpm virt-viewer virt-install virtiofsd
+    qemu-user-static
+    virt-v2v guestfs-tools
+    docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+    distrobox podman-tui podman-compose
+
+    # --- Security, network, backup ------------------------------------------
+    tailscale
+    wireguard-tools NetworkManager-openvpn NetworkManager-openconnect
+    clevis-luks clevis-pin-tpm2 tpm2-tools
+    restic rclone
+    samba-client
+
+    # --- Printing -----------------------------------------------------------
+    hplip
+)
+
+# Weak deps off: keeps GNOME/KDE extras that nautilus & co. "recommend" out of the image.
+# --skip-unavailable: a renamed package must not kill the whole build; the check
+# below lists anything that is missing so it shows up in the build log.
+dnf5 -y install --setopt=install_weak_deps=False --skip-unavailable "${PACKAGES[@]}"
+
+# Report missing packages (resolves names via provides, so e.g. "code" is fine)
+MISSING=()
+for p in "${PACKAGES[@]}"; do
+    rpm -q --whatprovides "${p}" >/dev/null 2>&1 || MISSING+=("${p}")
+done
+if ((${#MISSING[@]})); then
+    echo "::warning::Packages not installed: ${MISSING[*]}"
+fi
+
+# These are must-haves: fail the build if they are missing
+for p in nautilus code docker-ce virt-manager tailscale nodejs; do
+    rpm -q --whatprovides "${p}" >/dev/null
+done
+
+# Power management: TCC handles power profiles; tuned/ppd fight over the same knobs.
+for p in tuned-ppd tuned power-profiles-daemon; do
+    if rpm -q "${p}" >/dev/null 2>&1; then
+        dnf5 -y remove "${p}"
+    fi
+done

@@ -1,0 +1,19 @@
+# Ollama – local models on the Radeon iGPU via Vulkan
+# Start on demand: sudo systemctl start ollama
+[Unit]
+Description=Ollama local LLM server
+
+[Container]
+ContainerName=ollama
+Image=docker.io/ollama/ollama:latest
+Network=valhalla-ai.network
+PublishPort=127.0.0.1:11434:11434
+Volume=ollama:/root/.ollama
+AddDevice=/dev/dri
+SecurityLabelDisable=true
+Environment=OLLAMA_VULKAN=1
+Environment=OLLAMA_KEEP_ALIVE=10m
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=900

@@ -1,0 +1,21 @@
+# Open WebUI – browser UI for Ollama, LM Studio and LiteLLM (http://127.0.0.1:3000)
+# Start on demand: sudo systemctl start open-webui
+[Unit]
+Description=Open WebUI
+Wants=ollama.service
+After=ollama.service
+
+[Container]
+ContainerName=open-webui
+Image=ghcr.io/open-webui/open-webui:main
+Network=valhalla-ai.network
+PublishPort=127.0.0.1:3000:8080
+Volume=open-webui:/app/backend/data
+Environment=OLLAMA_BASE_URL=http://ollama:11434
+# LM Studio server on the host (enable "Serve on local network" in LM Studio)
+Environment=OPENAI_API_BASE_URL=http://host.containers.internal:1234/v1
+Environment=OPENAI_API_KEY=lm-studio
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=900

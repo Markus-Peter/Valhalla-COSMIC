@@ -1,0 +1,66 @@
+# Valhalla COSMIC
+
+An immutable (bootc / atomic) Fedora image for the **TUXEDO InfinityBook Pro AMD Gen10**:
+
+- **Base:** Fedora COSMIC Atomic (COSMIC desktop + COSMIC greeter, no GNOME)
+- **TUXEDO:** kernel modules built into the image at build time + TUXEDO Control Center
+- **Codecs:** full ffmpeg + AMD hardware video decoding (RPM Fusion)
+- **Coding & agentic:** VS Code, Claude desktop, Node, uv, gh, ripgrep, compilers, Rust/COSMIC dev libraries, Handy (offline dictation), ydotool/wtype
+- **Containers & VMs:** Docker CE, Podman, Distrobox, virt-manager/libvirt
+- **Local AI:** llama.cpp (Vulkan) + on-demand Ollama / Open WebUI / LiteLLM containers
+- Nautilus as file manager, Dropbox, Tailscale, restic + rclone, HP printing
+
+The full decided package list lives in the Claude project doc `valhallalinux-package-list.md`.
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `Containerfile` | Base image + runs the build steps |
+| `build_files/steps/00-repos.sh` | TUXEDO, RPM Fusion, VS Code, Docker, Tailscale repos |
+| `build_files/steps/10-codecs.sh` | Full codecs, `mesa-va-drivers-freeworld` |
+| `build_files/steps/20-packages.sh` | All RPM packages (one list) |
+| `build_files/steps/30-tuxedo.sh` | Builds the TUXEDO kernel modules for the image kernel, installs TCC |
+| `build_files/steps/40-github-apps.sh` | Handy, Claude desktop, Nerd Fonts from GitHub releases |
+| `build_files/steps/60-system.sh` | `/opt` relocation, services, signing policy, branding |
+| `system_files/` | Files copied 1:1 into the image (`/etc`, `/usr`) |
+| `.github/workflows/build.yml` | Builds, pushes to `ghcr.io`, signs; daily rebuild |
+
+## One-time setup: image signing
+
+```bash
+# on your laptop, in a clone of this repo
+cosign generate-key-pair        # press Enter twice for an empty password
+gh secret set SIGNING_SECRET < cosign.key
+git add cosign.pub && git commit -m "Add cosign public key" && git push
+rm cosign.key                   # or keep it somewhere safe – never commit it
+```
+
+Without the secret the image still builds, it is just unsigned.
+
+## Switching your laptop to this image
+
+```bash
+# 1st time: unverified (your current system doesn't know the new key yet)
+sudo bootc switch ghcr.io/markus-peter/valhalla-cosmic:latest
+systemctl reboot
+
+# after the first boot, once cosign.pub is in the image: switch to the signed ref
+sudo bootc switch --enforce-container-sigpolicy ghcr.io/markus-peter/valhalla-cosmic:latest
+```
+
+Your previous deployment stays available in the boot menu for rollback (`sudo bootc rollback`).
+
+**Test in a VM first** (virt-manager): create a VM from the Fedora COSMIC Atomic ISO, then `bootc switch` inside it.
+
+## After the first boot
+
+- Reboot once more after creating your user, so it's added to the `docker` and `libvirt` groups.
+- Check the TUXEDO drivers: `lsmod | grep -i tuxedo` (should list modules) and open TUXEDO Control Center.
+- Local AI: `sudo systemctl start ollama open-webui` → http://127.0.0.1:3000
+- LiteLLM: `sudo cp /etc/litellm/litellm.env.example /etc/litellm/litellm.env`, add keys, `sudo chmod 600 …`, `sudo systemctl start litellm`
+- Per user (outside the image): `rustup`, Hermes Agent, LM Studio, Flatpaks (Thunderbird, office suite)
+
+## Updates
+
+The image rebuilds daily. Your laptop downloads updates in the background and applies them on the next reboot (`rpm-ostreed-automatic`, policy `stage`). Manually: `sudo bootc upgrade`.

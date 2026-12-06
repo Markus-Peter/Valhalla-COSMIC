@@ -1,0 +1,68 @@
+#!/usr/bin/bash
+# System files, /opt relocation, services, image signing policy, cleanup.
+set -euxo pipefail
+
+# --- Copy system_files into the image ---------------------------------------
+cp -a "${CTX}/system_files/." /
+chmod +x /usr/libexec/valhalla-*
+
+# --- /opt → /usr/lib/opt ----------------------------------------------------
+# On atomic systems /opt -> /var/opt, and /var is NOT updated by image updates.
+# Move everything RPMs put there into /usr and link it back at boot.
+if [[ -d /var/opt ]] && [[ -n "$(ls -A /var/opt)" ]]; then
+    mkdir -p /usr/lib/opt
+    echo "d /var/opt 0755 root root -" > /usr/lib/tmpfiles.d/valhalla-opt.conf
+    for dir in /var/opt/*; do
+        name=$(basename "${dir}")
+        mv "${dir}" "/usr/lib/opt/${name}"
+        echo "L+ /var/opt/${name} - - - - /usr/lib/opt/${name}" >> /usr/lib/tmpfiles.d/valhalla-opt.conf
+    done
+    cat /usr/lib/tmpfiles.d/valhalla-opt.conf
+fi
+
+# --- Services ---------------------------------------------------------------
+systemctl enable tccd.service tccd-sleep.service
+systemctl enable docker.socket
+# libvirt: Fedora's presets already enable the modular daemons (virtqemud etc.)
+systemctl enable tailscaled.service
+systemctl enable valhalla-groups.service
+# Automatic updates: download + stage in the background, applied on the next
+# reboot you choose (never reboots on its own)
+if [[ -f /etc/rpm-ostreed.conf ]] && grep -qE '^#?AutomaticUpdatePolicy=' /etc/rpm-ostreed.conf; then
+    sed -i -E 's/^#?AutomaticUpdatePolicy=.*/AutomaticUpdatePolicy=stage/' /etc/rpm-ostreed.conf
+else
+    printf '[Daemon]\nAutomaticUpdatePolicy=stage\n' > /etc/rpm-ostreed.conf
+fi
+systemctl enable rpm-ostreed-automatic.timer
+# ydotool's daemon (Handy and agents use it to type on Wayland)
+if [[ -f /usr/lib/systemd/system/ydotool.service ]]; then
+    systemctl enable ydotool.service
+fi
+
+# --- Image signature policy (only once cosign.pub is committed) -------------
+if [[ -f "${CTX}/cosign.pub" ]]; then
+    install -Dm644 "${CTX}/cosign.pub" "/etc/pki/containers/${IMAGE_NAME}.pub"
+    cat > "/etc/containers/registries.d/${IMAGE_NAME}.yaml" <<EOF
+docker:
+  ghcr.io/${IMAGE_VENDOR}/${IMAGE_NAME}:
+    use-sigstore-attachments: true
+EOF
+    POLICY=/etc/containers/policy.json
+    jq --arg img "ghcr.io/${IMAGE_VENDOR}/${IMAGE_NAME}" \
+       --arg key "/etc/pki/containers/${IMAGE_NAME}.pub" \
+       '.transports.docker[$img] = [{"type":"sigstoreSigned","keyPath":$key,"signedIdentity":{"type":"matchRepository"}}]' \
+       "${POLICY}" > /tmp/policy.json
+    mv /tmp/policy.json "${POLICY}"
+else
+    echo "::warning::cosign.pub not in repo – image signature policy not installed"
+fi
+
+# --- os-release branding ----------------------------------------------------
+sed -i \
+    -e 's/^VARIANT=.*/VARIANT="Valhalla COSMIC"/' \
+    -e 's/^VARIANT_ID=.*/VARIANT_ID=valhalla-cosmic/' \
+    /usr/lib/os-release
+
+# --- Cleanup ----------------------------------------------------------------
+dnf5 clean all
+rm -rf /var/log/dnf5* /var/lib/dnf /tmp/* || true

@@ -1,0 +1,21 @@
+# LiteLLM – one OpenAI-compatible endpoint (http://127.0.0.1:4000) routing to
+# Claude or local models. Needs /etc/litellm/litellm.env (see .example).
+# Start on demand: sudo systemctl start litellm
+[Unit]
+Description=LiteLLM router (Claude + local models)
+Wants=ollama.service
+After=ollama.service
+ConditionPathExists=/etc/litellm/litellm.env
+
+[Container]
+ContainerName=litellm
+Image=ghcr.io/berriai/litellm:main-latest
+Network=valhalla-ai.network
+PublishPort=127.0.0.1:4000:4000
+Volume=/etc/litellm/config.yaml:/app/config.yaml:ro,Z
+EnvironmentFile=/etc/litellm/litellm.env
+Exec=--config /app/config.yaml --port 4000
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=900
