@@ -9,6 +9,7 @@ PACKAGES=(
     nautilus-python
     gvfs gvfs-smb gvfs-mtp gvfs-afc gvfs-gphoto2 gvfs-nfs gvfs-fuse
     papers-nautilus papers-thumbnailer
+    glycin-thumbnailer  # image (PNG/JPG/…) thumbnails in Nautilus
     ffmpegthumbnailer
     gnome-epub-thumbnailer
     gnome-disk-utility
@@ -82,9 +83,13 @@ if ((${#MISSING[@]})); then
 fi
 
 # These are must-haves: fail the build if they are missing
-for p in nautilus code docker-ce virt-manager tailscale nodejs; do
+for p in nautilus glycin-thumbnailer code docker-ce virt-manager tailscale nodejs; do
     rpm -q --whatprovides "${p}" >/dev/null
 done
+
+# Nautilus needs thumbnailers for previews: one for images, one for videos
+grep -lq 'image/png' /usr/share/thumbnailers/*.thumbnailer || { echo "::error::no image thumbnailer"; exit 1; }
+grep -lq 'video/mp4' /usr/share/thumbnailers/*.thumbnailer || { echo "::error::no video thumbnailer"; exit 1; }
 
 # Power management: tuned-ppd stays – cosmic-settings depends on it (removing it
 # removes COSMIC's settings app). TCC takes over power profiles while tccd runs.

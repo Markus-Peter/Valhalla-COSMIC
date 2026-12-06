@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+      packages: read
     steps:
       - name: Free disk space
         uses: jlumbroso/free-disk-space@v1.3.1
@@ -23,6 +24,14 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v4
+
+      # Titanoboa builds from root's local Podman storage – pull the image there first
+      - name: Pull image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "${GH_TOKEN}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          sudo podman pull ghcr.io/markus-peter/valhalla-cosmic:latest
 
       - name: Build ISO
         id: build
