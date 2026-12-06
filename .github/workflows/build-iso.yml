@@ -25,20 +25,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Titanoboa builds from root's local Podman storage – pull the image there first
-      - name: Pull image
+      # Titanoboa builds from root's local Podman storage. Build the live
+      # variant there (FROM the published image); it is never pushed.
+      - name: Build live variant
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "${GH_TOKEN}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
-          sudo podman pull ghcr.io/markus-peter/valhalla-cosmic:latest
+          sudo podman build --pull=always -f Containerfile.live -t localhost/valhalla-cosmic-live:latest .
+          sudo podman run --rm localhost/valhalla-cosmic-live:latest cat /usr/lib/bootc-image-builder/iso.yaml
 
       - name: Build ISO
         id: build
         uses: ublue-os/titanoboa@main
         with:
-          image-ref: ghcr.io/markus-peter/valhalla-cosmic:latest
-          hook-post-rootfs: ${{ github.workspace }}/iso_files/configure_iso.sh
+          image-ref: localhost/valhalla-cosmic-live:latest
           builder-distro: fedora
 
       - name: Rename and checksum

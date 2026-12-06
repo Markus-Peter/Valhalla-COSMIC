@@ -1,0 +1,6 @@
+# Live-ISO variant of Valhalla COSMIC. Built only inside the ISO workflow and
+# never pushed – the image your laptop runs stays untouched.
+FROM ghcr.io/markus-peter/valhalla-cosmic:latest
+
+COPY iso_files/build-live.sh /tmp/build-live.sh
+RUN bash /tmp/build-live.sh && rm -f /tmp/build-live.sh

@@ -3,7 +3,7 @@ name: Build Valhalla COSMIC
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "iso_files/**", ".github/workflows/build-iso.yml"]
+    paths-ignore: ["**.md", "iso_files/**", "Containerfile.live", ".github/workflows/build-iso.yml"]
   pull_request:
     branches: [main]
   schedule:
