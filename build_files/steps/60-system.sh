@@ -58,6 +58,7 @@ if [[ -f /usr/lib/systemd/system/ydotool.service ]]; then
 fi
 
 # --- Image signature policy (only once cosign.pub is committed) -------------
+IMAGE_VENDOR=${IMAGE_VENDOR,,}   # registry paths are lowercase
 if [[ -f "${CTX}/cosign.pub" ]]; then
     install -Dm644 "${CTX}/cosign.pub" "/etc/pki/containers/${IMAGE_NAME}.pub"
     cat > "/etc/containers/registries.d/${IMAGE_NAME}.yaml" <<EOF
@@ -66,6 +67,14 @@ docker:
     use-sigstore-attachments: true
 EOF
     POLICY=/etc/containers/policy.json
+    # The base image keeps the default policy in /usr/share; /etc overrides it
+    if [[ ! -f "${POLICY}" ]]; then
+        if [[ -f /usr/share/containers/policy.json ]]; then
+            cp /usr/share/containers/policy.json "${POLICY}"
+        else
+            echo '{"default":[{"type":"insecureAcceptAnything"}],"transports":{"docker":{}}}' > "${POLICY}"
+        fi
+    fi
     jq --arg img "ghcr.io/${IMAGE_VENDOR}/${IMAGE_NAME}" \
        --arg key "/etc/pki/containers/${IMAGE_NAME}.pub" \
        '.transports.docker[$img] = [{"type":"sigstoreSigned","keyPath":$key,"signedIdentity":{"type":"matchRepository"}}]' \
