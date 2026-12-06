@@ -16,15 +16,17 @@ echo "Image kernel: ${KVER}"
 # kernel-devel-matched, which pulls in (and upgrades to) the newest kernel from
 # the repos – the kernel install then fails inside the container build.
 NOKERNEL=(--setopt=install_weak_deps=False
-          --exclude=kernel --exclude=kernel-core --exclude='kernel-modules*'
-          --exclude=kernel-devel-matched)
+          --exclude=kernel --exclude=kernel-core --exclude='kernel-modules*')
 
-# Matching headers. In the repos while that kernel is current; once Fedora has
-# released a newer one, fetch the exact version from Koji.
-if ! dnf5 -y install "${NOKERNEL[@]}" "kernel-devel-${KVER}"; then
+# Headers + kernel-devel-matched (dkms hard-requires it) for EXACTLY the image
+# kernel. In the repos while that kernel is current; once Fedora has released a
+# newer one, fetch the exact versions from Koji.
+if ! dnf5 -y install "${NOKERNEL[@]}" "kernel-devel-${KVER}" "kernel-devel-matched-${KVER}"; then
     KV=${KVER%%-*}; KR=${KVER#*-}; KR=${KR%.x86_64}
+    KOJI="https://kojipkgs.fedoraproject.org/packages/kernel/${KV}/${KR}/x86_64"
     dnf5 -y install "${NOKERNEL[@]}" \
-        "https://kojipkgs.fedoraproject.org/packages/kernel/${KV}/${KR}/x86_64/kernel-devel-${KVER}.rpm"
+        "${KOJI}/kernel-devel-${KVER}.rpm" \
+        "${KOJI}/kernel-devel-matched-${KVER}.rpm"
 fi
 
 dnf5 -y install "${NOKERNEL[@]}" dkms
@@ -63,7 +65,7 @@ dnf5 -y install "${NOKERNEL[@]}" tuxedo-control-center
 # The headers were only needed for the module build. Remove ONLY this package:
 # a normal "dnf remove" would also remove dkms and tuxedo-drivers, whose
 # uninstall scriptlet deletes the modules we just built.
-rpm -e --nodeps "kernel-devel-${KVER}"
+rpm -e --nodeps "kernel-devel-matched-${KVER}" "kernel-devel-${KVER}"
 
 # Nothing should try to rebuild modules at boot
 systemctl disable dkms.service 2>/dev/null || true
