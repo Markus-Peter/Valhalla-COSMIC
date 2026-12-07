@@ -13,6 +13,7 @@ PACKAGES=(
     ffmpegthumbnailer
     gnome-epub-thumbnailer
     gnome-disk-utility
+    cosmic-monitor  # COSMIC's own system monitor
 
     # --- Apps ---------------------------------------------------------------
     code
