@@ -1,4 +1,4 @@
-// Valhalla accent swatches (dark)
+// Valhalla COSMIC accent swatches (dark)
 [
 // Blue
 (red: 0.29803922, green: 0.43137255, blue: 0.96078431, alpha: 1.0),
@@ -17,5 +17,4 @@
 
 // Frost
 (red: 0.66274510, green: 0.72156863, blue: 0.98431373, alpha: 1.0),
-
 ]

@@ -8,7 +8,8 @@ const { NEW2 } = require('./new-icons2.js');
 const { OCS } = require('./ocs.js');
 const { FREECAD } = require('./freecad.js');
 const R4 = { opencadstudio: OCS, freecad: FREECAD };
-const COL = { main: '#4c6ef5', end: '#7c3aed', mark: '#f6c453', shadow: '#1b1f2e', body: '#2a2d3a', edge: '#3a3f52' };
+// Colours come from theme/palette.json (or the file given as the 2nd argument)
+const COL = JSON.parse(fs.readFileSync(process.argv[3] || path.join(__dirname, '..', 'palette.json'), 'utf8')).icons;
 // id: [source, option index, icon names]  (first name is the real file, the rest are symlinks)
 const PICKS = {
   cosmicfiles: [NEW, 1, ['com.system76.CosmicFiles']],

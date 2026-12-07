@@ -5,6 +5,7 @@ Everything that makes the desktop look like Valhalla. Palette: blue `#4c6ef5` �
 | Part | Source | Ends up in the image |
 |---|---|---|
 | App icons (35 drawings, 64 names) | `icons-src/` (`node icons-src/generate.js system_files/usr/share/icons/Valhalla`) | `/usr/share/icons/Valhalla` (rendered SVGs are committed) |
+| Palette (all colours of the look) | `palette.json` → `node theme/generate-look.js` redraws icons, builders, swatches, wallpaper, profile picture; the cursor reads it at build time | – |
 | COSMIC colours | `builders/valhalla-dark.ron` (Fjord), `builders/valhalla-light.ron` (Frost) | system default theme + Constellations "Valhalla Dark" / "Valhalla Light", built by `themegen/` with COSMIC's own theme code |
 | Accent swatches | `system_files/usr/share/cosmic/com.system76.CosmicSettings/v1/` | Settings → Appearance → Accent |
 | Cursor | `cursor/` – Bibata Modern shapes (GPL-3.0), recoloured | `/usr/share/icons/Valhalla-Cursor` |

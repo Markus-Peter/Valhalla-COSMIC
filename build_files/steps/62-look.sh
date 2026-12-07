@@ -39,6 +39,7 @@ declare -A PKG=(
     [Handy]=handy
     [handy]=handy
     [claude-desktop]=claude-desktop
+    [claude-desktop-unofficial]=claude-desktop
 )
 GENERIC='^(printer|computer|utilities-.*|applications-.*|preferences-.*|system-.*|drive-.*|media-.*|network-.*|video-.*|audio-.*|text-.*|folder.*|user-.*|help-.*)$'
 for pkg in "${!PKG[@]}"; do
@@ -51,7 +52,11 @@ for pkg in "${!PKG[@]}"; do
         [[ -f "${desktop}" ]] || continue
         icon=$(sed -n 's/^Icon=//p' "${desktop}" | head -1)
         [[ -n "${icon}" ]] || continue
-        if [[ "${icon}" == /* || "${icon}" =~ ${GENERIC} ]]; then
+        base=$(basename "${desktop}" .desktop)
+        if [[ "${icon}" =~ ${GENERIC} && "${base,,}" != *"${pkg,,}"* ]]; then
+            # a generic icon on a side entry (e.g. one Settings page): keep it
+            echo "${desktop}: ${icon} left as it is"
+        elif [[ "${icon}" == /* || "${icon}" =~ ${GENERIC} ]]; then
             sed -i "s|^Icon=.*|Icon=${ours}|" "${desktop}"
             echo "${desktop}: Icon ${icon} -> ${ours}"
         elif [[ -e "${APPS}/${icon}.svg" ]]; then
