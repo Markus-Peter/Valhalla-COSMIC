@@ -1,0 +1,49 @@
+#!/usr/bin/bash
+# Flathub instead of Fedora's own Flatpak remote (valhalla-flathub.service).
+# Fedora builds its Flatpaks without patented codecs: VLC from Fedora's remote
+# can't play H.264/H.265 ("Codec not supported"), Flathub's VLC can. So:
+#  1. Flathub as a system remote, unfiltered
+#  2. every app installed from Fedora's remote is reinstalled from Flathub
+#     (same app id: settings and data in ~/.var/app stay)
+#  3. Fedora's remotes are switched off, unused Fedora runtimes removed
+# Needs network; runs at every boot until it has succeeded once.
+set -uo pipefail
+
+STAMP=/var/lib/valhalla/flathub.done
+FLATHUB=https://dl.flathub.org/repo/flathub.flatpakrepo
+
+flatpak remotes --system --columns=name > /tmp/valhalla-remotes.txt 2>/dev/null || true
+if grep -qx flathub /tmp/valhalla-remotes.txt; then
+    flatpak remote-modify --system --no-filter --enable flathub || exit 1
+else
+    flatpak remote-add --system --if-not-exists flathub "${FLATHUB}" || exit 1
+fi
+flatpak update --system --appstream flathub >/dev/null 2>&1 || true
+
+fail=0
+flatpak list --system --app --columns=application,origin > /tmp/valhalla-apps.txt 2>/dev/null || true
+while read -r app origin; do
+    [[ ${origin} == fedora* ]] || continue
+    if flatpak remote-info --system flathub "${app}" >/dev/null 2>&1; then
+        if flatpak install --system -y --noninteractive --reinstall flathub "${app}"; then
+            echo "${app}: now from Flathub"
+        else
+            echo "${app}: reinstall from Flathub failed"; fail=1
+        fi
+    else
+        echo "${app}: not on Flathub – stays from ${origin}"
+    fi
+done < /tmp/valhalla-apps.txt
+
+for remote in fedora fedora-testing; do
+    if grep -qx "${remote}" /tmp/valhalla-remotes.txt; then
+        flatpak remote-modify --system --disable "${remote}" && echo "remote ${remote} switched off"
+    fi
+done
+flatpak uninstall --system -y --noninteractive --unused || true
+rm -f /tmp/valhalla-remotes.txt /tmp/valhalla-apps.txt
+
+(( fail )) && exit 1
+mkdir -p "${STAMP%/*}"
+date > "${STAMP}"
+echo "Flathub is the Flatpak source"

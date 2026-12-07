@@ -65,6 +65,13 @@ systemctl enable docker.socket
 # libvirt: Fedora's presets already enable the modular daemons (virtqemud etc.)
 systemctl enable tailscaled.service
 systemctl enable valhalla-groups.service
+# Flatpaks from Flathub, not Fedora's remote: Fedora's builds have no H.264/H.265
+# (VLC: "Codec not supported"). New installs never get Fedora's remote (masked
+# so presets can't bring it back); valhalla-flathub moves existing systems over once.
+systemctl enable valhalla-flathub.service
+if [[ -f /usr/lib/systemd/system/flatpak-add-fedora-repos.service ]]; then
+    systemctl mask flatpak-add-fedora-repos.service
+fi
 # Automatic updates: download + stage in the background, applied on the next
 # reboot you choose (never reboots on its own)
 if [[ -f /etc/rpm-ostreed.conf ]] && grep -qE '^#?AutomaticUpdatePolicy=' /etc/rpm-ostreed.conf; then

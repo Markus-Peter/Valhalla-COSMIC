@@ -5,6 +5,7 @@ const { svg } = require('./render.js');
 const { ICONS: H } = require('./hyprland-icons.js');
 const { NEW } = require('./new-icons.js');
 const { NEW2 } = require('./new-icons2.js');
+const { NEW3 } = require('./new-icons3.js');
 const { OCS } = require('./ocs.js');
 const { FREECAD } = require('./freecad.js');
 const R4 = { opencadstudio: OCS, freecad: FREECAD };
@@ -49,6 +50,12 @@ const PICKS = {
   vlc: [NEW2, 0, ['vlc', 'org.videolan.VLC']],
   vscode: [NEW2, 0, ['code', 'vscode', 'com.visualstudio.code']],
   claude: [NEW2, 1, ['claude-desktop', 'claude-desktop-unofficial', 'claude', 'valhalla-claude']],
+  // round 3 (2026-12-07): Steam + Brave as in the Hyprland set, Zen/ROG/NVIDIA new
+  steam: [H, 0, ['steam', 'com.valvesoftware.Steam']],
+  brave: [H, 0, ['com.brave.Browser', 'brave-browser', 'brave-desktop', 'brave']],
+  zen: [NEW3, 0, ['app.zen_browser.zen', 'zen-browser', 'zen']],
+  rogcc: [NEW3, 0, ['rog-control-center', 'asusctl-rog-gui', 'rog-gui']],
+  nvsettings: [NEW3, 0, ['nvidia-settings']],
 };
 const out = process.argv[2], dir = path.join(out, 'scalable', 'apps');
 fs.mkdirSync(dir, { recursive: true });

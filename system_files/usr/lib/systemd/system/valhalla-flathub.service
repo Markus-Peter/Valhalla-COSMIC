@@ -1,0 +1,14 @@
+[Unit]
+Description=Valhalla: Flathub instead of Fedora's Flatpak remote (full codecs)
+Documentation=file:///usr/libexec/valhalla-flathub
+Wants=network-online.target
+After=network-online.target flatpak-add-fedora-repos.service
+ConditionPathExists=!/var/lib/valhalla/flathub.done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/valhalla-flathub
+TimeoutStartSec=30min
+
+[Install]
+WantedBy=multi-user.target

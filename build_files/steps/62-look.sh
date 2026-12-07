@@ -42,6 +42,9 @@ declare -A PKG=(
     [handy]=handy
     [claude-desktop]=claude-desktop
     [claude-desktop-unofficial]=claude-desktop
+    [steam]=steam
+    [nvidia-settings]=nvidia-settings
+    [asusctl-rog-gui]=rog-control-center
 )
 GENERIC='^(printer|computer|utilities-.*|applications-.*|preferences-.*|system-.*|drive-.*|media-.*|network-.*|video-.*|audio-.*|text-.*|folder.*|user-.*|help-.*)$'
 for pkg in "${!PKG[@]}"; do

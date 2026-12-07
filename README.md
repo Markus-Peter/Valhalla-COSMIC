@@ -100,5 +100,7 @@ Same code as in the Hyprland build, minus everything that belongs to its desktop
 | ydotool + Handy gone | `rpm -q ydotool handy` says both are not installed; `systemctl status ydotool` doesn't exist. `wtype` is still there |
 | Steam (native) | starts from the launcher, logs in, installs and runs a game (Proton too). `rpm -q steam mesa-vulkan-drivers.i686` both installed |
 | GameMode, MangoHud | Steam launch options `gamemoderun mangohud %command%`: overlay shows, `gamemoded -s` says active while the game runs |
+| Flathub instead of Fedora's Flatpaks | after the first boot with network: `systemctl status valhalla-flathub` succeeded; `flatpak remotes` shows flathub, fedora disabled; `flatpak list --app --columns=application,origin` shows flathub as origin. VLC (Flathub) plays H.264 videos |
+| New icons | Steam (rune wheel), Brave (lion helm), Zen Browser (ensō with a gold sun) in every Valhalla colour; Zen/Brave once installed from the store |
 
 If the new image misbehaves: `sudo bootc rollback` and reboot brings the previous one back.
