@@ -7,7 +7,8 @@ COPY . /
 
 # The Valhalla look, built outside the image: the COSMIC theme files (dark,
 # light, two Constellations) generated with COSMIC's own theme code, and the
-# Valhalla-Cursor theme. A failure here only skips that part (62-look.sh warns).
+# Valhalla-Cursor theme. A failed theme build fails the image build (62-look.sh);
+# a failed cursor build only warns.
 FROM registry.fedoraproject.org/fedora:${FEDORA_VERSION} AS look
 COPY theme /theme
 RUN dnf5 -y install --setopt=install_weak_deps=False cargo rust gcc git python3-pip librsvg2-tools \

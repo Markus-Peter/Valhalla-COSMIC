@@ -105,7 +105,10 @@ dnf5 -y install --setopt=install_weak_deps=False --skip-unavailable qt6ct qt5ct 
 
 # --- COSMIC theme: system default + Constellations ---------------------------
 if [[ -f /look/THEME_FAILED || ! -d /look/cosmic ]]; then
-    echo "::warning::Valhalla COSMIC theme was not generated – COSMIC keeps its stock colours"
+    # Fatal since 2026-12-08 (as in Valhalla Minimal, whose theme step failed
+    # with only this warning and shipped an image without any Valhalla themes)
+    echo "::error::Valhalla COSMIC themes were not generated – see THEME BUILD FAILED in the look stage"
+    exit 1
 else
     mkdir -p /tmp/valhalla-cosmic-theme
     cp -a /look/cosmic/. /tmp/valhalla-cosmic-theme/
