@@ -18,6 +18,7 @@ PACKAGES=(
     # --- Apps ---------------------------------------------------------------
     code
     nautilus-dropbox
+    mediawriter  # Fedora Media Writer (writes USB sticks via UDisks2)
 
     # --- Hardware -----------------------------------------------------------
     amd-gpu-firmware amd-ucode-firmware linux-firmware
@@ -85,7 +86,7 @@ if ((${#MISSING[@]})); then
 fi
 
 # These are must-haves: fail the build if they are missing
-for p in nautilus glycin-thumbnailer code docker-ce virt-manager tailscale nodejs; do
+for p in nautilus glycin-thumbnailer cosmic-monitor mediawriter code docker-ce virt-manager tailscale nodejs; do
     rpm -q --whatprovides "${p}" >/dev/null
 done
 
