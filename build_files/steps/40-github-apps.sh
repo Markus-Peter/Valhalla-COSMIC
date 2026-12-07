@@ -1,7 +1,7 @@
 #!/usr/bin/bash
-# Apps and fonts from GitHub releases: Handy, Claude desktop, Nerd Fonts,
-# llama.cpp. Everything except Claude desktop is a pinned version with a
-# checksum (build_files/versions.env).
+# Apps and fonts from GitHub releases: Claude desktop, Nerd Fonts, llama.cpp.
+# Everything except Claude desktop is a pinned version with a checksum
+# (build_files/versions.env). Handy was dropped on 2026-12-07 (with ydotool).
 set -euxo pipefail
 
 # shellcheck source=../versions.env
@@ -16,14 +16,6 @@ fi
 NOROCM=(--exclude='rocm*' --exclude='rocblas*' --exclude='rocsolver*' --exclude='rocsparse*'
     --exclude='rocrand*' --exclude='rocfft*' --exclude='hipblas*' --exclude='hipsolver*'
     --exclude=hipcc --exclude='miopen*' --exclude='migraphx*')
-
-# --- Handy: offline speech-to-text (pinned, so fatal) -------------------------
-HANDY_RPM="/tmp/Handy-${HANDY_VERSION}-1.x86_64.rpm"
-curl -fsSL --retry 3 -o "${HANDY_RPM}" \
-    "https://github.com/cjpais/Handy/releases/download/v${HANDY_VERSION}/Handy-${HANDY_VERSION}-1.x86_64.rpm"
-echo "${HANDY_SHA256}  ${HANDY_RPM}" | sha256sum -c -
-dnf5 -y install "${NOROCM[@]}" "${HANDY_RPM}"
-rm -f "${HANDY_RPM}"
 
 # --- Claude desktop (official app, repackaged by claude-desktop-debian) -----
 # The latest release, on purpose: it gets a new one every few days. Not fatal:
@@ -91,7 +83,6 @@ llama-cli --version
 
 # --- Result -------------------------------------------------------------------
 rpm -qa > /tmp/rpm-all.txt
-grep -i '^handy' /tmp/rpm-all.txt
 grep -i '^claude-desktop' /tmp/rpm-all.txt || echo "::warning::Claude desktop is not installed"
 # No ROCm in the image, whatever asked for it
 grep -iE '^(rocm|rocblas|rocsolver|rocsparse|rocrand|rocfft|hipblas|hipsolver|hipcc|miopen|migraphx)' /tmp/rpm-all.txt > /tmp/rocm-installed.txt || true

@@ -31,7 +31,9 @@ PACKAGES=(
     # --- AI / agentic -------------------------------------------------------
     nodejs nodejs-npm
     uv python3-pip
-    ydotool wtype wl-clipboard
+    # no ydotool (a root service that can type into any window) – dropped
+    # with Handy on 2026-12-07; wtype stays for Wayland typing
+    wtype wl-clipboard
     # llama-cpp is NOT here: Fedora builds it against ROCm (20 packages,
     # 4.8 GiB). llama.cpp comes from upstream's Vulkan build (40-github-apps.sh).
     onnxruntime vulkan-tools nvtop
@@ -97,6 +99,19 @@ fi
 for p in nautilus glycin-thumbnailer cosmic-monitor mediawriter code docker-ce virt-manager tailscale nodejs; do
     rpm -q --whatprovides "${p}" >/dev/null
 done
+
+# --- Steam (native), GameMode, MangoHud ---------------------------------------
+# Native RPM from RPM Fusion nonfree, not the Flatpak (decided 2026-12-07; the
+# same set is in all three Valhalla builds). Games run on the same kernel either
+# way; native keeps Steam's 32-bit graphics libraries in the same image as the
+# 64-bit ones, so they always match the driver. Steam updates its own client in
+# ~/.local/share/Steam. Strict install: a missing piece fails the build.
+GAMING=(steam gamemode mangohud
+        mesa-dri-drivers.i686 mesa-vulkan-drivers.i686 vulkan-loader.i686)
+dnf5 -y install --setopt=install_weak_deps=False "${NOROCM[@]}" "${GAMING[@]}"
+rpm -q steam gamemode mangohud mesa-vulkan-drivers.i686
+command -v steam >/dev/null
+command -v gamemoderun >/dev/null
 
 # Nautilus needs thumbnailers for previews: one for images, one for videos
 grep -lq 'image/png' /usr/share/thumbnailers/*.thumbnailer || { echo "::error::no image thumbnailer"; exit 1; }

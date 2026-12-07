@@ -73,10 +73,6 @@ else
     printf '[Daemon]\nAutomaticUpdatePolicy=stage\n' > /etc/rpm-ostreed.conf
 fi
 systemctl enable rpm-ostreed-automatic.timer
-# ydotool's daemon (Handy and agents use it to type on Wayland)
-if [[ -f /usr/lib/systemd/system/ydotool.service ]]; then
-    systemctl enable ydotool.service
-fi
 
 # --- Image signature policy (only once cosign.pub is committed) -------------
 IMAGE_VENDOR=${IMAGE_VENDOR,,}   # registry paths are lowercase

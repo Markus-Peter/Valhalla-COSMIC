@@ -5,7 +5,8 @@ An immutable (bootc / atomic) Fedora image for the **TUXEDO InfinityBook Pro AMD
 - **Base:** Fedora COSMIC Atomic (COSMIC desktop + COSMIC greeter, no GNOME)
 - **TUXEDO:** kernel modules built into the image at build time + TUXEDO Control Center
 - **Codecs:** full ffmpeg + AMD hardware video decoding (RPM Fusion)
-- **Coding & agentic:** VS Code, Claude desktop, Node, uv, gh, ripgrep, compilers, Rust/COSMIC dev libraries, Handy (offline dictation), ydotool/wtype
+- **Coding & agentic:** VS Code, Claude desktop, Node, uv, gh, ripgrep, compilers, Rust/COSMIC dev libraries, wtype
+- **Gaming:** Steam (native RPM, 32-bit Mesa included), GameMode, MangoHud
 - **Containers & VMs:** Docker CE, Podman, Distrobox, virt-manager/libvirt
 - **Local AI:** llama.cpp (Vulkan) + on-demand Ollama / Open WebUI / LiteLLM containers
 - Nautilus as file manager, Dropbox, Tailscale, restic + rclone, HP printing
@@ -21,8 +22,8 @@ The full decided package list lives in the Claude project doc `valhallalinux-pac
 | `build_files/steps/10-codecs.sh` | Full codecs, `mesa-va-drivers-freeworld` |
 | `build_files/steps/20-packages.sh` | All RPM packages (one list) |
 | `build_files/steps/30-tuxedo.sh` | Builds the TUXEDO kernel modules for the image kernel, installs TCC |
-| `build_files/versions.env` | Pinned versions + checksums (llama.cpp, Handy, Nerd Fonts). Bump a version and its sha256 together |
-| `build_files/steps/40-github-apps.sh` | Handy, Nerd Fonts, llama.cpp (upstream's Vulkan build; Fedora's package pulls in 4.8 GiB of ROCm) – all pinned; Claude desktop from its latest release |
+| `build_files/versions.env` | Pinned versions + checksums (llama.cpp, Nerd Fonts). Bump a version and its sha256 together |
+| `build_files/steps/40-github-apps.sh` | Nerd Fonts, llama.cpp (upstream's Vulkan build; Fedora's package pulls in 4.8 GiB of ROCm) – all pinned; Claude desktop from its latest release |
 | `build_files/steps/60-system.sh` | `/opt` relocation, services, signing policy, branding (no Fedora logos, os-release says Valhalla COSMIC, based on Fedora) |
 | `build_files/steps/65-boot.sh` | Boot look: GRUB menu (Valhalla logo, bigger fonts, 7 s) and boot splash; `valhalla-grub-sync` writes it to `/boot` at every boot |
 | `system_files/` | Files copied 1:1 into the image (`/etc`, `/usr`) |
@@ -90,6 +91,14 @@ Same code as in the Hyprland build, minus everything that belongs to its desktop
 | No ROCm | `rpm -qa \| grep -i rocm` prints nothing |
 | llama.cpp | `llama-server --version`; `llama-cli --list-devices` lists the Radeon (empty in a VM without GPU) |
 | Claude Code | app launcher: "Install Claude Code" opens a terminal and runs the official installer (`valhalla-install-ai-cli claude`; `opencode` also works) |
-| Handy, fonts | `rpm -q handy` says 0.10.2; terminal fonts as before |
+| Fonts | terminal fonts as before |
+
+## Staged 2026-12-07 for the next daily build – what to test
+
+| What | Test |
+|---|---|
+| ydotool + Handy gone | `rpm -q ydotool handy` says both are not installed; `systemctl status ydotool` doesn't exist. `wtype` is still there |
+| Steam (native) | starts from the launcher, logs in, installs and runs a game (Proton too). `rpm -q steam mesa-vulkan-drivers.i686` both installed |
+| GameMode, MangoHud | Steam launch options `gamemoderun mangohud %command%`: overlay shows, `gamemoded -s` says active while the game runs |
 
 If the new image misbehaves: `sudo bootc rollback` and reboot brings the previous one back.
