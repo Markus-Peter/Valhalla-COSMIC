@@ -1,0 +1,13 @@
+[Icon Theme]
+Name=Valhalla-Aurora
+Comment=Valhalla app icons (Aurora colours), drawn after each app's own logo
+Inherits=Cosmic,Adwaita,hicolor
+Example=com.system76.CosmicFiles
+Directories=scalable/apps
+
+[scalable/apps]
+Size=64
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Applications

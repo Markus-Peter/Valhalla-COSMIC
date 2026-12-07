@@ -9,7 +9,8 @@ const { OCS } = require('./ocs.js');
 const { FREECAD } = require('./freecad.js');
 const R4 = { opencadstudio: OCS, freecad: FREECAD };
 // Colours come from theme/palette.json (or the file given as the 2nd argument)
-const COL = JSON.parse(fs.readFileSync(process.argv[3] || path.join(__dirname, '..', 'palette.json'), 'utf8')).icons;
+const PAL = JSON.parse(fs.readFileSync(process.argv[3], 'utf8')), COL = PAL.icons;
+const THEME = process.argv[4] || 'Valhalla';
 // id: [source, option index, icon names]  (first name is the real file, the rest are symlinks)
 const PICKS = {
   cosmicfiles: [NEW, 1, ['com.system76.CosmicFiles']],
@@ -54,13 +55,17 @@ fs.mkdirSync(dir, { recursive: true });
 const list = [];
 for (const [id, [src, i, names]] of Object.entries(PICKS)) {
   const o = src[id][i]; if (!o) throw new Error('missing ' + id + ' ' + i);
-  fs.writeFileSync(path.join(dir, names[0] + '.svg'), svg(o, COL, false) + '\n');
+  let out = svg(o, COL, false);
+  // drawings given as finished SVG (FreeCAD, Open CAD Studio) carry the Valhalla
+  // colours: swap them for this palette's
+  if (o.raw) out = out.replace(/#4c6ef5/gi, COL.main).replace(/#7c3aed/gi, COL.end).replace(/#f6c453/gi, COL.mark).replace(/#1b1f2e/gi, COL.shadow);
+  fs.writeFileSync(path.join(dir, names[0] + '.svg'), out + '\n');
   for (const n of names.slice(1)) { const l = path.join(dir, n + '.svg'); try { fs.unlinkSync(l); } catch (e) {} fs.symlinkSync(names[0] + '.svg', l); }
   list.push(`${id}\t${names.join(' ')}`);
 }
 fs.writeFileSync(path.join(out, 'index.theme'), `[Icon Theme]
-Name=Valhalla
-Comment=Valhalla COSMIC app icons: blue to violet with gold, drawn after each app's own logo
+Name=${THEME}
+Comment=Valhalla app icons (${PAL.title || 'Valhalla'} colours), drawn after each app's own logo
 Inherits=Cosmic,Adwaita,hicolor
 Example=com.system76.CosmicFiles
 Directories=scalable/apps

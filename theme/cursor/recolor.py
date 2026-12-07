@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Recolour Bibata Modern SVGs into the palette (theme/palette.json):
+"""Recolour Bibata Modern SVGs into a palette (theme/palettes/<name>.json):
 gradient body (icons.main -> icons.end), cursor.edge outline, cursor.detail marks."""
 import json, os, sys, pathlib, re
 src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-pal = json.loads((pathlib.Path(__file__).resolve().parent.parent / 'palette.json').read_text())
+pal = json.loads(pathlib.Path(sys.argv[3]).read_text())
 main, end = pal['icons']['main'], pal['icons']['end']
 edge, detail = pal['cursor']['edge'], pal['cursor']['detail']
 GRAD = ('<defs><linearGradient id="vg" x1="0" y1="0" x2="1" y2="1">'

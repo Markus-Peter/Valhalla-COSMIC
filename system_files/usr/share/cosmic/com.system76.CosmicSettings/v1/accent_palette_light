@@ -1,4 +1,4 @@
-// Valhalla COSMIC accent swatches (light)
+// Valhalla accent swatches (light)
 [
 // Blue
 (red: 0.29803922, green: 0.43137255, blue: 0.96078431, alpha: 1.0),
@@ -17,4 +17,19 @@
 
 // Frost
 (red: 0.41960784, green: 0.49803922, blue: 0.84313725, alpha: 1.0),
+
+// Ember
+(red: 0.86274510, green: 0.14901961, blue: 0.14901961, alpha: 1.0),
+
+// Moss
+(red: 0.05882353, green: 0.46274510, blue: 0.43137255, alpha: 1.0),
+
+// Glacier
+(red: 0.14509804, green: 0.38823529, blue: 0.92156863, alpha: 1.0),
+
+// Copper
+(red: 0.70588235, green: 0.32549020, blue: 0.03529412, alpha: 1.0),
+
+// Aurora
+(red: 0.65882353, green: 0.33333333, blue: 0.96862745, alpha: 1.0),
 ]

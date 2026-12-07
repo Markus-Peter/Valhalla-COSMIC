@@ -5,9 +5,11 @@
 # the theme files and the cursor are built in the Containerfile's "look" stage.
 set -euxo pipefail
 
-ICONS=/usr/share/icons/Valhalla
+# The default palette and the list of all looks (written by theme/generate-look.js)
+source /usr/share/valhalla/look-default.env
+ICONS="/usr/share/icons/${ICON_THEME}"
 APPS="${ICONS}/scalable/apps"
-test -f "${ICONS}/index.theme"
+for t in ${ICON_THEMES}; do test -f "/usr/share/icons/${t}/index.theme"; done
 
 # --- App icons: follow the icon name each installed app really uses ---------
 # package -> Valhalla icon file. A plain name gets a link to our drawing; an
@@ -72,9 +74,18 @@ if [[ -f /usr/share/applications/tuxedo-control-center.desktop ]]; then
     grep -q '^Icon=tuxedo-control-center$' /usr/share/applications/tuxedo-control-center.desktop \
         || echo "::warning::TCC launcher icon not switched"
 fi
-# Every link must point at a real drawing
-find "${APPS}" -xtype l -print -exec false {} + || { echo "::error::broken icon links"; exit 1; }
-gtk-update-icon-cache -f "${ICONS}" 2>/dev/null || true
+# The other colour versions get the same extra names
+for t in ${ICON_THEMES}; do
+    [[ "${t}" == "${ICON_THEME}" ]] && continue
+    find "${APPS}" -type l | while read -r l; do
+        [[ -e "/usr/share/icons/${t}/scalable/apps/$(basename "${l}")" ]] || cp -P "${l}" "/usr/share/icons/${t}/scalable/apps/"
+    done
+done
+for t in ${ICON_THEMES}; do
+    # Every link must point at a real drawing
+    find "/usr/share/icons/${t}" -xtype l -print -exec false {} + || { echo "::error::broken icon links in ${t}"; exit 1; }
+    gtk-update-icon-cache -f "/usr/share/icons/${t}" 2>/dev/null || true
+done
 
 # --- Launcher leftovers (RPM side; Flatpaks are hidden per user) ------------
 for id in org.kde.ark com.mattjakeman.ExtensionManager org.gnome.Extensions qt6ct qt5ct \
@@ -97,37 +108,41 @@ else
     cp -a /look/cosmic/. /tmp/valhalla-cosmic-theme/
     find /tmp/valhalla-cosmic-theme -type d -empty -delete
     cp -a /tmp/valhalla-cosmic-theme/. /usr/share/cosmic/
-    for part in Theme Builder Package; do
-        for slug in valhalla-dark valhalla-light; do
-            d=$(ls -d /usr/share/cosmic/com.system76.CosmicThemeBundle.${slug}.${part}/v*)
-            test -n "$(ls -A "${d}")"
+    for bundle in ${BUNDLES}; do
+        for slug in "${bundle}-dark" "${bundle}-light"; do
+            for part in Theme Builder Package Background; do
+                d=$(ls -d /usr/share/cosmic/com.system76.CosmicThemeBundle.${slug}.${part}/v*)
+                test -n "$(ls -A "${d}")"
+            done
         done
     done
-    grep -q '"Valhalla"' /usr/share/cosmic/com.system76.CosmicTheme.Dark/v*/icon_theme
-    echo "COSMIC theme: Valhalla Dark / Valhalla Light installed"
+    grep -q "\"${ICON_THEME}\"" /usr/share/cosmic/com.system76.CosmicTheme.Dark/v*/icon_theme
+    echo "COSMIC themes installed: ${BUNDLES} (dark + light each), default ${BUNDLE}"
 fi
 
 # --- Cursor ----------------------------------------------------------------
-if [[ -f /look/CURSOR_FAILED || ! -d /look/icons/Valhalla-Cursor ]]; then
-    echo "::warning::Valhalla cursor was not built – the default cursor stays"
+if [[ -f /look/CURSOR_FAILED || ! -d "/look/icons/${CURSOR_THEME}" ]]; then
+    echo "::warning::Valhalla cursors were not built – the default cursor stays"
 else
-    cp -a /look/icons/Valhalla-Cursor /usr/share/icons/
-    test -e /usr/share/icons/Valhalla-Cursor/cursors/left_ptr
+    for c in ${CURSOR_THEMES}; do
+        cp -a "/look/icons/${c}" /usr/share/icons/
+        test -e "/usr/share/icons/${c}/cursors/left_ptr"
+    done
     # Fallback for X11/XWayland apps and anything that reads the "default" theme
     mkdir -p /usr/share/icons/default
-    printf '[Icon Theme]\nInherits=Valhalla-Cursor\n' > /usr/share/icons/default/index.theme
+    printf '[Icon Theme]\nInherits=%s\n' "${CURSOR_THEME}" > /usr/share/icons/default/index.theme
 fi
 
 # --- Wallpaper (default, Constellations, login screen) + profile picture ------
-test -s /usr/share/backgrounds/valhalla/valhalla-yggdrasil.png
-grep -q valhalla-yggdrasil /usr/share/cosmic/com.system76.CosmicBackground/v1/all
+test -s "${WALLPAPER}"
+grep -qF "${WALLPAPER}" /usr/share/cosmic/com.system76.CosmicBackground/v1/all
 test -s /usr/share/valhalla/branding/valhalla-avatar.png
 
 # --- GNOME (GTK) side: icon + cursor theme for apps that ask gsettings -------
-cat > /usr/share/glib-2.0/schemas/zz1-valhalla-look.gschema.override <<'EOF'
+cat > /usr/share/glib-2.0/schemas/zz1-valhalla-look.gschema.override <<EOF
 [org.gnome.desktop.interface]
-icon-theme='Valhalla'
-cursor-theme='Valhalla-Cursor'
+icon-theme='${ICON_THEME}'
+cursor-theme='${CURSOR_THEME}'
 EOF
 glib-compile-schemas /usr/share/glib-2.0/schemas
 

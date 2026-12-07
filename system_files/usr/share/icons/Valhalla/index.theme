@@ -1,6 +1,6 @@
 [Icon Theme]
 Name=Valhalla
-Comment=Valhalla COSMIC app icons: blue to violet with gold, drawn after each app's own logo
+Comment=Valhalla app icons (Valhalla colours), drawn after each app's own logo
 Inherits=Cosmic,Adwaita,hicolor
 Example=com.system76.CosmicFiles
 Directories=scalable/apps

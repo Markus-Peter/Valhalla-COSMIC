@@ -13,8 +13,7 @@ COPY theme /theme
 RUN dnf5 -y install --setopt=install_weak_deps=False cargo rust gcc git python3-pip librsvg2-tools \
     && mkdir -p /out \
     && { (cd /theme/themegen && cargo build --release \
-          && ./target/release/valhalla-themegen /theme/builders/valhalla-dark.ron \
-             /theme/builders/valhalla-light.ron /out) \
+          && ./target/release/valhalla-themegen /theme /out) \
          || { echo "THEME BUILD FAILED"; touch /out/THEME_FAILED; }; } \
     && { (pip install --no-cache-dir clickgen && bash /theme/cursor/build-cursor.sh /out/icons) \
          || { echo "CURSOR BUILD FAILED"; touch /out/CURSOR_FAILED; }; }

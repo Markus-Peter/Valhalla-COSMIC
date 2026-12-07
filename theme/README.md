@@ -1,18 +1,19 @@
 # Valhalla look
 
-Everything that makes the desktop look like Valhalla. Palette: blue `#4c6ef5` → violet `#7c3aed`, gold `#f6c453`, shadow `#1b1f2e`, ground `#2a2d3a`.
+Everything that makes the desktop look like Valhalla, in seven colours: **Valhalla** (blue → violet with gold), **Ember**, **Moss**, **Glacier**, **Blood Moon**, **Copper** and **Aurora**.
 
 | Part | Source | Ends up in the image |
 |---|---|---|
-| App icons (35 drawings, 64 names) | `icons-src/` (`node icons-src/generate.js system_files/usr/share/icons/Valhalla`) | `/usr/share/icons/Valhalla` (rendered SVGs are committed) |
-| Palette (all colours of the look) | `palette.json` → `node theme/generate-look.js` redraws icons, builders, swatches, wallpaper, profile picture; the cursor reads it at build time | – |
-| COSMIC colours | `builders/valhalla-dark.ron` (Fjord), `builders/valhalla-light.ron` (Frost) | system default theme + Constellations "Valhalla Dark" / "Valhalla Light", built by `themegen/` with COSMIC's own theme code |
-| Accent swatches | `system_files/usr/share/cosmic/com.system76.CosmicSettings/v1/` | Settings → Appearance → Accent |
-| Cursor | `cursor/` – Bibata Modern shapes (GPL-3.0), recoloured | `/usr/share/icons/Valhalla-Cursor` |
-| Wallpaper "Yggdrasil" (barely-there gold halo) | rendered from the look review page, 2880×1800 | `/usr/share/backgrounds/valhalla/`, default + both Constellations + login screen |
-| Profile picture | gold Yggdrasil on dark, gradient ring | `/usr/share/valhalla/branding/valhalla-avatar.png`, set once per user if they have none |
-| GNOME/Qt apps follow COSMIC | `apply_theme_global`, `QT_QPA_PLATFORMTHEME=qt6ct` | system_files |
+| Palettes | `palettes/<name>.json`; `default-palette` names the image's default | – |
+| Generator | `node theme/generate-look.js` (needs rsvg-convert + ImageMagick) redraws everything below from the palettes; the results are committed | – |
+| App icons (36 drawings, 64 names) | `icons-src/` | `/usr/share/icons/Valhalla`, `Valhalla-Ember`, … one icon theme per palette |
+| COSMIC colours | `builders/<bundle>-dark.ron` / `-light.ron` + `builders/themes.list` | a Constellation pair per palette in Settings → Appearance ("Valhalla Ember Dark", …); the default palette is also the system default. Built by `themegen/` with COSMIC's own theme code in the Containerfile's `look` stage |
+| Cursor | `cursor/` – Bibata Modern shapes (GPL-3.0), recoloured per palette | `/usr/share/icons/Valhalla-Cursor`, `Valhalla-Cursor-Ember`, … |
+| Wallpaper | Yggdrasil with a barely-there halo, 2880×1800, one per palette | `/usr/share/backgrounds/valhalla/`; each Constellation brings its own; the default palette's is the default and the login screen's |
+| Accent swatches | all palettes' colours | Settings → Appearance → Accent |
+| Profile picture | Yggdrasil in the default palette | `/usr/share/valhalla/branding/valhalla-avatar.png`, set once per user if they have none |
+| Defaults for the build | – | `/usr/share/valhalla/look-default.env` |
 
-The theme files and the cursor are built in the Containerfile's `look` stage; `build_files/steps/62-look.sh` installs them and links each installed app's real icon name to its drawing. `/usr/libexec/valhalla-user-look` runs at login and handles what lives in the home folder (Flatpak leftovers, Gear Lever AppImage icons, the qt6ct config).
+`build_files/steps/*-look.sh` installs it all and links each installed app's real icon name to its drawing in every icon theme. `/usr/libexec/valhalla-user-look` runs at login for what lives in the home folder (Flatpak leftovers, Gear Lever AppImage icons, profile picture).
 
-Icons are reviewed on the "Valhalla icons for COSMIC" page; picks are recorded in `icons-src/generate.js` (`PICKS`).
+Icons were picked on the "Valhalla icons for COSMIC" review page; picks are recorded in `icons-src/generate.js` (`PICKS`). The *Craft apps' engravings keep their gold-on-blue colours in every palette.

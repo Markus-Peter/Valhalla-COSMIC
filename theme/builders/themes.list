@@ -1,0 +1,7 @@
+valhalla:builders/valhalla-dark.ron:builders/valhalla-light.ron
+valhalla-ember:builders/valhalla-ember-dark.ron:builders/valhalla-ember-light.ron
+valhalla-moss:builders/valhalla-moss-dark.ron:builders/valhalla-moss-light.ron
+valhalla-glacier:builders/valhalla-glacier-dark.ron:builders/valhalla-glacier-light.ron
+valhalla-bloodmoon:builders/valhalla-bloodmoon-dark.ron:builders/valhalla-bloodmoon-light.ron
+valhalla-copper:builders/valhalla-copper-dark.ron:builders/valhalla-copper-light.ron
+valhalla-aurora:builders/valhalla-aurora-dark.ron:builders/valhalla-aurora-light.ron
