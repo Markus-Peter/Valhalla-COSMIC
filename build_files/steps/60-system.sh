@@ -4,7 +4,7 @@ set -euxo pipefail
 
 # --- Copy system_files into the image ---------------------------------------
 cp -a "${CTX}/system_files/." /
-chmod +x /usr/libexec/valhalla-*
+chmod +x /usr/libexec/valhalla-* /usr/bin/valhalla-*
 
 # --- /opt → /usr/lib/opt ----------------------------------------------------
 # On atomic systems /opt -> /var/opt, and /var is NOT updated by image updates.
@@ -105,11 +105,45 @@ else
     echo "::warning::cosign.pub not in repo – image signature policy not installed"
 fi
 
+# --- No Fedora logos ---------------------------------------------------------
+# Fedora's trademark guidelines: a system derived from Fedora uses
+# generic-logos (neutral artwork under the same file names) instead of
+# fedora-logos. Plymouth and the greeter only need "system-logos", which both
+# provide. The desktop check proves the swap took nothing of COSMIC with it.
+if rpm -q fedora-logos >/dev/null 2>&1; then
+    dnf5 -y swap fedora-logos generic-logos
+fi
+rpm -q generic-logos
+if rpm -q fedora-logos >/dev/null 2>&1; then
+    echo "::error::fedora-logos is still installed"; exit 1
+fi
+bash "${CTX}/build_files/check-desktop.sh"
+
 # --- os-release branding ----------------------------------------------------
+echo "os-release from the base image:"; cat /usr/lib/os-release
 sed -i \
     -e 's/^VARIANT=.*/VARIANT="Valhalla COSMIC"/' \
     -e 's/^VARIANT_ID=.*/VARIANT_ID=valhalla-cosmic/' \
     /usr/lib/os-release
+# PRETTY_NAME (boot menu entries, About page, fastfetch) leads with Valhalla and
+# says what it is based on – Fedora's trademark guidelines allow "based on
+# Fedora", not presenting a remix as Fedora. NAME and ID stay Fedora: dnf,
+# bootc and the package repos rely on them.
+sed -i -E \
+    -e 's/^PRETTY_NAME="Fedora Linux ([^ ]+) \([^)]*\)"/PRETTY_NAME="Valhalla COSMIC \1 (based on Fedora)"/' \
+    -e 's/^(VERSION="[^(]*)\([^)]*\)"/\1(Valhalla COSMIC)"/' \
+    -e 's/^LOGO=.*/LOGO=valhalla-logo/' \
+    -e 's#^HOME_URL=.*#HOME_URL="https://github.com/Markus-Peter/Valhalla-COSMIC"#' \
+    -e 's#^DOCUMENTATION_URL=.*#DOCUMENTATION_URL="https://github.com/Markus-Peter/Valhalla-COSMIC"#' \
+    -e 's#^BUG_REPORT_URL=.*#BUG_REPORT_URL="https://github.com/Markus-Peter/Valhalla-COSMIC/issues"#' \
+    /usr/lib/os-release
+cat /usr/lib/os-release
+grep -q '^PRETTY_NAME="Valhalla COSMIC .* (based on Fedora)"$' /usr/lib/os-release
+grep -q '^LOGO=valhalla-logo$' /usr/lib/os-release
+grep -q '^ID=fedora$' /usr/lib/os-release
+# The icon LOGO names (the Yggdrasil logo, for tools that show the OS logo)
+install -Dm644 /usr/share/valhalla/branding/valhalla-logo.svg \
+    /usr/share/icons/hicolor/scalable/apps/valhalla-logo.svg
 
 # --- Cleanup ----------------------------------------------------------------
 dnf5 clean all

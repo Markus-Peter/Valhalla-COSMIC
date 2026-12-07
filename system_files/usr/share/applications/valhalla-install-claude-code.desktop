@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Install Claude Code
+Name[de]=Claude Code installieren
+Comment=Installs the Claude Code CLI into your home folder with its official installer
+Comment[de]=Installiert die Claude-Code-CLI mit dem offiziellen Installer in dein Home-Verzeichnis
+Exec=bash -c 'valhalla-install-ai-cli claude; echo; read -r -p "Enter closes this window " _'
+Terminal=true
+Icon=utilities-terminal
+Categories=Development;
+Keywords=claude;ai;agent;cli;

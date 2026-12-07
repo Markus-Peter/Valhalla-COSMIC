@@ -32,7 +32,9 @@ PACKAGES=(
     nodejs nodejs-npm
     uv python3-pip
     ydotool wtype wl-clipboard
-    llama-cpp onnxruntime vulkan-tools nvtop
+    # llama-cpp is NOT here: Fedora builds it against ROCm (20 packages,
+    # 4.8 GiB). llama.cpp comes from upstream's Vulkan build (40-github-apps.sh).
+    onnxruntime vulkan-tools nvtop
     git git-lfs jq fzf fd-find glow gum just tmux fastfetch
     gh
 
@@ -74,7 +76,13 @@ PACKAGES=(
 # Weak deps off: keeps GNOME/KDE extras that nautilus & co. "recommend" out of the image.
 # --skip-unavailable: a renamed package must not kill the whole build; the check
 # below lists anything that is missing so it shows up in the build log.
-dnf5 -y install --setopt=install_weak_deps=False --skip-unavailable "${PACKAGES[@]}"
+# ROCm stays out (Vulkan instead): excluded here, and 40-github-apps.sh fails
+# the build if any of it got in. --skip-broken: a package that needs ROCm is
+# skipped and shows up in the "not installed" warning below.
+NOROCM=(--exclude='rocm*' --exclude='rocblas*' --exclude='rocsolver*' --exclude='rocsparse*'
+    --exclude='rocrand*' --exclude='rocfft*' --exclude='hipblas*' --exclude='hipsolver*'
+    --exclude=hipcc --exclude='miopen*' --exclude='migraphx*')
+dnf5 -y install --setopt=install_weak_deps=False --skip-unavailable --skip-broken "${NOROCM[@]}" "${PACKAGES[@]}"
 
 # Report missing packages (resolves names via provides, so e.g. "code" is fine)
 MISSING=()

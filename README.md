@@ -21,8 +21,10 @@ The full decided package list lives in the Claude project doc `valhallalinux-pac
 | `build_files/steps/10-codecs.sh` | Full codecs, `mesa-va-drivers-freeworld` |
 | `build_files/steps/20-packages.sh` | All RPM packages (one list) |
 | `build_files/steps/30-tuxedo.sh` | Builds the TUXEDO kernel modules for the image kernel, installs TCC |
-| `build_files/steps/40-github-apps.sh` | Handy, Claude desktop, Nerd Fonts from GitHub releases |
-| `build_files/steps/60-system.sh` | `/opt` relocation, services, signing policy, branding |
+| `build_files/versions.env` | Pinned versions + checksums (llama.cpp, Handy, Nerd Fonts). Bump a version and its sha256 together |
+| `build_files/steps/40-github-apps.sh` | Handy, Nerd Fonts, llama.cpp (upstream's Vulkan build; Fedora's package pulls in 4.8 GiB of ROCm) – all pinned; Claude desktop from its latest release |
+| `build_files/steps/60-system.sh` | `/opt` relocation, services, signing policy, branding (no Fedora logos, os-release says Valhalla COSMIC, based on Fedora) |
+| `build_files/steps/65-boot.sh` | Boot look: GRUB menu (Valhalla logo, bigger fonts, 7 s) and boot splash; `valhalla-grub-sync` writes it to `/boot` at every boot |
 | `system_files/` | Files copied 1:1 into the image (`/etc`, `/usr`) |
 | `.github/workflows/build.yml` | Builds, pushes to `ghcr.io`, signs; daily rebuild |
 
@@ -75,3 +77,19 @@ Your previous deployment stays available in the boot menu for rollback (`sudo bo
 ## Updates
 
 The image rebuilds daily. Your laptop downloads updates in the background and applies them on the next reboot (`rpm-ostreed-automatic`, policy `stage`). Manually: `sudo bootc upgrade`.
+
+## Taken over from Valhalla-Hyprland-Tuxedo (2026-12-07) – what to test
+
+Same code as in the Hyprland build, minus everything that belongs to its desktop (icon set, screensaver, Omarchy menu).
+
+| What | Test after `sudo bootc upgrade` and a reboot |
+|---|---|
+| GRUB menu | Valhalla logo, large font, "Starting in 7 s". `systemctl status valhalla-grub-sync` is green. For Fedora's look: delete `/boot/grub2/custom.cfg` and disable that service |
+| Boot splash | Valhalla logo in white with the spinner under it, no Fedora logo |
+| No Fedora logos | `rpm -q generic-logos` is installed, `rpm -q fedora-logos` is not; Settings › About and `fastfetch` say "Valhalla COSMIC … (based on Fedora)" |
+| No ROCm | `rpm -qa \| grep -i rocm` prints nothing |
+| llama.cpp | `llama-server --version`; `llama-cli --list-devices` lists the Radeon (empty in a VM without GPU) |
+| Claude Code | app launcher: "Install Claude Code" opens a terminal and runs the official installer (`valhalla-install-ai-cli claude`; `opencode` also works) |
+| Handy, fonts | `rpm -q handy` says 0.10.2; terminal fonts as before |
+
+If the new image misbehaves: `sudo bootc rollback` and reboot brings the previous one back.
