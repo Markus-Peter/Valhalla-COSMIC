@@ -1,0 +1,64 @@
+#!/usr/bin/bash
+# Per-user part of the Valhalla look, run at login (cheap, safe to repeat):
+#  - hides launcher leftovers that come as Flatpaks (the image hides the RPM ones)
+#  - points AppImage launchers made by Gear Lever at the Valhalla icon names
+#    (Gear Lever writes an absolute icon path, which no icon theme can replace)
+#  - gives the user the Valhalla profile picture once, if they have none yet
+#  - gives COSMIC a qt6ct/qt5ct config to write its colours into, so Qt apps follow
+set -uo pipefail
+APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+mkdir -p "${APPS}"
+
+# --- Leftovers: copy the system/Flatpak entry and mark it NoDisplay ----------
+for id in org.kde.ark com.mattjakeman.ExtensionManager org.gnome.Extensions qt6ct qt5ct \
+          org.gnome.SystemMonitor gnome-system-monitor gnome-system-monitor-kde; do
+    own="${APPS}/${id}.desktop"
+    [[ -e "${own}" ]] && { grep -q '^NoDisplay=true' "${own}" || sed -i '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true/' "${own}"; continue; }
+    for dir in /var/lib/flatpak/exports/share/applications "${HOME}/.local/share/flatpak/exports/share/applications"; do
+        src="${dir}/${id}.desktop"
+        if [[ -f "${src}" ]]; then
+            sed '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true/' "${src}" > "${own}"
+            break
+        fi
+    done
+done
+
+# --- AppImage launchers (Gear Lever) -----------------------------------------
+declare -A BYNAME=(
+    [SolidCraft]=solidcraft [PhotoCraft]=photocraft [LightCraft]=lightcraft [FilmCraft]=filmcraft
+    [MitCad]=mitcad [MyCAD]=mitcad ["LM Studio"]=lm-studio [FreeCAD]=org.freecad.FreeCAD ["Open CAD Studio"]=open_cad_studio
+)
+for f in "${APPS}"/*.desktop; do
+    [[ -f "${f}" ]] || continue
+    icon=$(sed -n 's/^Icon=//p' "${f}" | head -1)
+    [[ "${icon}" == /* ]] || continue
+    name=$(sed -n 's/^Name=//p' "${f}" | head -1)
+    for key in "${!BYNAME[@]}"; do
+        if [[ "${name}" == "${key}"* ]]; then
+            sed -i "s|^Icon=.*|Icon=${BYNAME[$key]}|" "${f}"
+            break
+        fi
+    done
+done
+
+# --- Qt apps follow COSMIC's colours ----------------------------------------
+for ct in qt6ct qt5ct; do
+    conf="${XDG_CONFIG_HOME:-$HOME/.config}/${ct}/${ct}.conf"
+    if [[ ! -e "${conf}" ]]; then
+        mkdir -p "$(dirname "${conf}")"
+        printf '[Appearance]\ncustom_palette=true\nicon_theme=Valhalla\nstandard_dialogs=xdgdesktopportal\n' > "${conf}"
+    fi
+done
+# --- Profile picture (once; never replaces a picture the user chose) --------
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/valhalla"
+AVATAR=/usr/share/valhalla/branding/valhalla-avatar.png
+if [[ ! -e "${STATE}/avatar-set" && -r "${AVATAR}" ]]; then
+    obj="/org/freedesktop/Accounts/User$(id -u)"
+    cur=$(busctl --system get-property org.freedesktop.Accounts "${obj}" org.freedesktop.Accounts.User IconFile 2>/dev/null | sed -n 's/^s "\(.*\)"$/\1/p')
+    if [[ -z "${cur}" || ! -s "${cur}" ]]; then
+        busctl --system call org.freedesktop.Accounts "${obj}" org.freedesktop.Accounts.User SetIconFile s "${AVATAR}" \
+            && echo "Valhalla profile picture set"
+    fi
+    mkdir -p "${STATE}" && touch "${STATE}/avatar-set"
+fi
+exit 0
